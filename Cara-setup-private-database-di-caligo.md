@@ -48,6 +48,6 @@ mysql_set_option(options, SERVER_PORT, 50002); // Ganti dengan port sesuai panel
  
 g_Sql = mysql_connect("127.0.0.1", "root", "mypass", "mydatabase", options);
 ```
-**Catatan**: Pastikan untuk mengganti `mypass` dan `mydatabase` sesuai dengan yang kamu gunakan.
+**Catatan**: Pastikan untuk mengganti `50002` `127.0.0.1` `root` `mypass` dan `mydatabase` sesuai dengan yang kamu gunakan.
 
 Jangan lupa baca [dokumentasi SA-MP MySQL](https://github.com/pBlueG/SA-MP-MySQL/wiki#mysql_set_option) untuk informasi lebih lanjut.
