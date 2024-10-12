@@ -9,7 +9,7 @@ Sebelum mulai, pastikan kamu sudah memenuhi syarat berikut:
 # Langkah-langkah Setup (Step by Step)
 
 1. **Akses Portal Caligo**
-   - Masuk ke [portal Caligo](https://caligo.com) dan login menggunakan akun kamu.
+   - Masuk ke [portal Caligo](https://portal.caligo.asia) dan login menggunakan akun kamu.
 
 2. **Pilih Server Private Database**
    - Setelah login, navigasi ke bagian **"Layanan"** dan pilih server private database yang ingin kamu gunakan.
