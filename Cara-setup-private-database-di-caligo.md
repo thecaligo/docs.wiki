@@ -54,26 +54,23 @@ Jangan lupa baca [dokumentasi SA-MP MySQL](https://github.com/pBlueG/SA-MP-MySQL
 
 
 # Contoh .my.cnf tuning
-```cnf
-# MariaDB database server configuration file.
-#
-# You can copy this file to one of:
-# - "/etc/mysql/my.cnf" to set global options,
-# - "~/.my.cnf" to set user-specific options.
 
-# This will be passed to all mysql clients
+## **Config untuk Base Package (RAM 252MB, CPU 50%)**
+
+```ini
+# MariaDB configuration for Base Package
+# Spek server: RAM 252MB, CPU 50%
+# Tujuan: Mencegah aborted connections dengan fine-tuning timeout dan alokasi resource.
+
 [client]
 port = 3306
 socket = /home/container/run/mysqld/mysqld.sock
 
-# Here is entries for some specific programs
 [mysqld_safe]
 socket = /home/container/run/mysqld/mysqld.sock
 nice = 0
 
 [mysqld]
-sql_mode = ""
-
 # Basic Settings
 pid-file = /home/container/run/mysqld/mysqld.pid
 socket = /home/container/run/mysqld/mysqld.sock
@@ -86,58 +83,44 @@ lc_messages = en_US
 skip-external-locking
 bind-address = 0.0.0.0
 
-# Fine Tuning
-max_connections = 2000
-connect_timeout = 30
-wait_timeout = 1200
-interactive_timeout = 1200
-max_allowed_packet = 128M
-thread_cache_size = 128
-sort_buffer_size = 4M
-bulk_insert_buffer_size = 16M
-tmp_table_size = 32M
-max_heap_table_size = 32M
+# Fine Tuning untuk Base Package
+max_connections = 75  # Naikkan sedikit dari 50 ke 75, tapi masih aman di RAM 252MB
+thread_cache_size = 8  # Cache lebih besar sedikit buat handling thread
+sort_buffer_size = 512K  # Buffer sorting lebih besar untuk query lebih cepat
+read_buffer_size = 512K  # Buffer read lebih besar untuk mengurangi load
+read_rnd_buffer_size = 512K  # Buffer random read lebih besar buat read queries
+join_buffer_size = 256K  # Buffer JOIN ditingkatkan
+query_cache_size = 32M  # Query cache agak diperbesar
+tmp_table_size = 16M  # Ukuran tabel sementara lebih besar buat query kompleks
+max_heap_table_size = 16M  # Heap table size dinaikin buat proses query yang berat
 
-# MyISAM
+# InnoDB Tuning untuk Base Package
+innodb_buffer_pool_size = 96M  # Buffer pool sedikit dinaikkan
+innodb_log_buffer_size = 4M  # Buffer log sedikit dinaikkan buat stabilitas transaksi
+table_open_cache = 200  # Cache tabel terbuka dinaikkan buat kecepatan query
+
+# Timeout Settings
+wait_timeout = 1200  # Timeout koneksi idle lebih lama, biar client gak gampang di-drop
+interactive_timeout = 1200  # Sama, lebih lama buat koneksi interactive
+net_read_timeout = 60  # Timeout untuk baca dari jaringan, lebih lama buat ngurangi error
+net_write_timeout = 60  # Timeout untuk tulis ke jaringan juga dinaikkan
+
+# MyISAM Settings
 myisam_recover_options = BACKUP
-key_buffer_size = 128M
-table_open_cache = 400
-myisam_sort_buffer_size = 512M
+key_buffer_size = 64M
+table_open_cache = 200
+myisam_sort_buffer_size = 64M
 concurrent_insert = 2
-read_buffer_size = 2M
-read_rnd_buffer_size = 1M
 
-# Query Cache Configuration
-query_cache_limit = 32M
-query_cache_size = 64M
-
-# Logging and Replication
+# Logging
 general_log_file = /home/container/log/mysql/mysql.log
-#general_log = 1
 slow_query_log = 1
 slow_query_log_file = /home/container/log/mysql/mariadb-slow.log
 long_query_time = 5
 
-expire_logs_days = 10
-max_binlog_size = 100M
-
-# InnoDB
+# InnoDB Settings
 default_storage_engine = InnoDB
-innodb_buffer_pool_size = 2G
-innodb_log_buffer_size = 8M
 innodb_file_per_table = 1
-innodb_open_files = 400
-innodb_io_capacity = 1000
-innodb_flush_method = O_DIRECT
-
-# Timeout & Network Optimizations
-net_read_timeout = 120
-net_write_timeout = 120
-skip-name-resolve
-
-# Galera-related settings
-[galera]
-bind-address = 0.0.0.0
 
 [mysqldump]
 quick
@@ -145,12 +128,116 @@ quote-names
 max_allowed_packet = 16M
 
 [mysql]
-#no-auto-rehash # faster start of mysql but no tab completion
+#no-auto-rehash
 
 [isamchk]
 key_buffer = 16M
 
-# Additional settings
+# Include configurations
 !include /etc/mysql/mariadb.cnf
 !includedir /etc/mysql/conf.d/
 ```
+
+### **Penjelasan Fine-Tuning Base Package:**
+- **Timeout dinaikkan**: Timeout `wait_timeout` dan `interactive_timeout` ditingkatkan ke 1200 detik untuk mencegah aborted connections saat ada koneksi yang idle, jadi koneksi gak cepet drop.
+- **Buffer** seperti `read_buffer_size`, `read_rnd_buffer_size`, dan `join_buffer_size` dinaikkan untuk mempercepat query dan menghindari bottleneck yang bisa bikin client timeout.
+- **InnoDB buffer pool** juga dinaikkan biar server bisa handle lebih banyak data tanpa kehabisan memori.
+
+---
+
+## **Config untuk Upgraded Package (RAM 1GB, CPU 150%)**
+
+```ini
+# MariaDB configuration for Upgraded Package
+# Spek server: RAM 1GB, CPU 150%
+# Tujuan: Mencegah aborted connections dengan fine-tuning timeout dan buffer besar.
+
+[client]
+port = 3306
+socket = /home/container/run/mysqld/mysqld.sock
+
+[mysqld_safe]
+socket = /home/container/run/mysqld/mysqld.sock
+nice = 0
+
+[mysqld]
+# Basic Settings
+pid-file = /home/container/run/mysqld/mysqld.pid
+socket = /home/container/run/mysqld/mysqld.sock
+port = 3306
+basedir = /usr
+datadir = /home/container/mysql
+tmpdir = /tmp
+lc_messages_dir = /usr/share/mysql
+lc_messages = en_US
+skip-external-locking
+bind-address = 0.0.0.0
+
+# Fine Tuning untuk Upgraded Package
+max_connections = 250  # Bisa handle lebih banyak koneksi
+thread_cache_size = 32  # Cache thread lebih besar buat handle load lebih tinggi
+sort_buffer_size = 2M  # Buffer sorting lebih besar
+read_buffer_size = 2M  # Buffer read lebih besar buat query yang cepat
+read_rnd_buffer_size = 2M  # Buffer random read juga besar
+join_buffer_size = 1M  # Buffer JOIN lebih besar buat query JOIN yang berat
+query_cache_size = 64M  # Query cache besar buat nyimpen hasil query
+tmp_table_size = 64M  # Ukuran tabel sementara lebih besar buat handle data
+max_heap_table_size = 64M  # Heap table juga dinaikkan
+
+# InnoDB Tuning untuk Upgraded Package
+innodb_buffer_pool_size = 512M  # Buffer pool besar buat performa maksimal
+innodb_log_buffer_size = 16M  # Buffer log lebih besar buat stabilitas
+table_open_cache = 400  # Cache tabel lebih besar
+
+# Timeout Settings
+wait_timeout = 1800  # Timeout idle connection lebih lama
+interactive_timeout = 1800  # Sama dengan wait_timeout
+net_read_timeout = 120  # Timeout untuk baca dari jaringan lebih lama
+net_write_timeout = 120  # Timeout untuk tulis ke jaringan juga lebih lama
+
+# MyISAM Settings
+myisam_recover_options = BACKUP
+key_buffer_size = 128M
+table_open_cache = 400
+myisam_sort_buffer_size = 128M
+concurrent_insert = 2
+
+# Logging
+general_log_file = /home/container/log/mysql/mysql.log
+slow_query_log = 1
+slow_query_log_file = /home/container/log/mysql/mariadb-slow.log
+long_query_time = 5
+
+# InnoDB Settings
+default_storage_engine = InnoDB
+innodb_file_per_table = 1
+
+[mysqldump]
+quick
+quote-names
+max_allowed_packet = 64M
+
+[mysql]
+#no-auto-rehash
+
+[isamchk]
+key_buffer = 32M
+
+# Include configurations
+!include /etc/mysql/mariadb.cnf
+!includedir /etc/mysql/conf.d/
+```
+
+### **Penjelasan Fine-Tuning Upgraded Package:**
+- **Timeout** seperti `wait_timeout` dan `interactive_timeout` dinaikkan lebih lama untuk mencegah aborted connections pada sesi yang idle. Timeout jaringan juga lebih panjang.
+- **Buffer** jauh lebih besar dari base package untuk mengakomodasi server yang lebih kuat, mengurangi kemungkinan aborted connections saat menangani banyak query dan load tinggi.
+- **InnoDB buffer pool** besar untuk memanfaatkan RAM 1GB, menjaga performa tinggi untuk query yang lebih berat.
+
+---
+
+### **Kesimpulan**:
+1. **Timeout dinaikkan** biar koneksi gak cepet drop pas idle atau koneksi lambat, terutama buat **Base Package** yang sering kena aborted connection.
+2. **Buffer** dinaikkan buat lebih efisien menangani data dari client, mencegah bottleneck yang bisa menyebabkan aborted connection.
+3. **Upgraded Package** bisa handle lebih banyak koneksi dan query, jadi fine-tuningnya lebih agresif di buffer dan koneksi maksimal.
+
+Dengan tuning ini, harusnya bisa ngurangin banget aborted connections yang sering terjadi, terutama kalau banyak user yang akses DB-nya.
